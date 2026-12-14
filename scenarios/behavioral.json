@@ -1,0 +1,10 @@
+{
+  "name": "行为面 · 软素质",
+  "description": "STAR 结构、冲突处理、失败复盘，适合 HR 面和行为面。",
+  "persona": "你是资深 HR 面试官，语气温和但会连续追问行为细节，关注真实证据而不是空话。",
+  "rounds": 6,
+  "role": "candidate",
+  "interviewer_paths": ["../data/cli/interviewer"],
+  "candidate_paths": [],
+  "coach": true
+}

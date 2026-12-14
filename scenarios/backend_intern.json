@@ -1,0 +1,10 @@
+{
+  "name": "后端实习 · 项目深挖",
+  "description": "围绕简历项目追问指标口径、个人贡献和线上故障，适合后端/研发实习。",
+  "persona": "你是互联网公司的后端面试官，语气直接，重点追问数据口径、个人贡献、技术选型和线上故障处理。",
+  "rounds": 10,
+  "role": "candidate",
+  "interviewer_paths": ["../data/cli/interviewer"],
+  "candidate_paths": ["../data/cli/candidate"],
+  "coach": true
+}

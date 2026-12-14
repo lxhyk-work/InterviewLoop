@@ -1,0 +1,53 @@
+{
+  "library": {
+    "resume": "uploaded",
+    "project": ""
+  },
+  "api": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "temperature": 0.6,
+    "max_tokens": 420,
+    "timeout": 90
+  },
+  "audio": {
+    "loopback_device": "",
+    "mic_device": "",
+    "capture_rate": 48000,
+    "sample_rate": 16000,
+    "block_ms": 30,
+    "silence_ms": 650,
+    "min_speech_ms": 300,
+    "max_utterance_s": 30,
+    "margin_db": 8.0,
+    "floor_db": -52.0
+  },
+  "asr": {
+    "model": "small",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "zh",
+    "beam_size": 1,
+    "download_root": "data/models"
+  },
+  "ui": {
+    "port": 8756,
+    "always_on_top": true,
+    "hotkey_toggle": "ctrl+alt+h",
+    "hotkey_answer": "ctrl+alt+a",
+    "hotkey_pause": "ctrl+alt+p"
+  },
+  "behavior": {
+    "auto_answer": true,
+    "debounce_s": 1.5,
+    "context_turns": 6,
+    "max_answer_chars": 240,
+    "question_threshold": 3,
+    "echo_similarity": 0.75,
+    "echo_window_s": 3.5
+  },
+  "mock": {
+    "question_count": 10
+  }
+}

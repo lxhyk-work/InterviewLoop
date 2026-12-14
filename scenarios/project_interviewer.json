@@ -1,0 +1,10 @@
+{
+  "name": "项目面试官 · 我来提问",
+  "description": "你当面试官，AI 候选人只看项目材料回答，适合练提问和追问。",
+  "persona": "",
+  "rounds": 10,
+  "role": "interviewer",
+  "interviewer_paths": [],
+  "candidate_paths": ["../data/cli/candidate"],
+  "coach": true
+}

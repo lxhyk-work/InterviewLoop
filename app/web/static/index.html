@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InterviewLoop · 面试助手</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/memory.css">
+</head>
+<body>
+<div id="app">
+  <header class="titlebar">
+    <div class="brand">
+      <span class="logo">面</span>
+      <span class="brandText">InterviewLoop</span>
+      <span id="conn" class="conn" title="连接状态"></span>
+    </div>
+    <div class="winbtns">
+      <button id="btnMin" title="最小化">&#8211;</button>
+      <button id="btnClose" title="关闭">&#215;</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="live" class="active">实时</button>
+    <button data-tab="mock">练习</button>
+    <button data-tab="duel">对练</button>
+    <button data-tab="kb">资料</button>
+    <button data-tab="logs">记录</button>
+    <button data-tab="settings">设置</button>
+  </nav>
+
+  <main>
+    <!-- ================= 实时 ================= -->
+    <section class="tab active" id="tab-live">
+      <div class="row controls">
+        <button id="btnCapture" class="primary">开始面试</button>
+        <button id="btnPause" class="ghost" disabled>暂停</button>
+        <label class="check"><input type="checkbox" id="chkAuto" checked>自动作答</label>
+        <span id="modelTag" class="tag">whisper</span>
+      </div>
+
+      <div class="meters">
+        <div class="meter">
+          <span class="mLabel loop">面试官</span>
+          <div class="bar"><i id="meterLoop"></i></div>
+          <span class="mState" id="stateLoop">未连接</span>
+        </div>
+        <div class="meter">
+          <span class="mLabel mic">我</span>
+          <div class="bar"><i id="meterMic"></i></div>
+          <span class="mState" id="stateMic">未连接</span>
+        </div>
+      </div>
+
+      <div id="asrNotice" class="notice hidden"></div>
+
+      <div class="streams">
+        <div class="stream loop">
+          <div class="streamHead"><span>面试官</span><span class="hintline">系统声音</span></div>
+          <div class="streamBody" id="streamLoop"><div class="empty">等待声音…</div></div>
+        </div>
+        <div class="stream mic">
+          <div class="streamHead"><span>我</span><span class="hintline">麦克风</span></div>
+          <div class="streamBody" id="streamMic"><div class="empty">等待声音…</div></div>
+        </div>
+      </div>
+
+      <div class="answers" id="answers">
+        <div class="empty big">识别到问题后，这里会流式给出作答稿</div>
+      </div>
+
+      <div class="askRow">
+        <input id="askInput" placeholder="手动输入问题，回车出答案" autocomplete="off">
+        <button id="btnAsk" class="primary">答</button>
+      </div>
+    </section>
+
+    <!-- ================= 练习 ================= -->
+    <section class="tab" id="tab-mock">
+      <div class="panel">
+        <label class="lbl">职位描述 JD（可选）</label>
+        <textarea id="mockJd" rows="3" placeholder="粘贴 JD，题目会更贴合岗位"></textarea>
+        <div class="row">
+          <span class="lbl">题量</span>
+          <select id="mockCount">
+            <option value="6">6</option>
+            <option value="10" selected>10</option>
+            <option value="12">12</option>
+          </select>
+          <button id="btnGen" class="primary">生成题目</button>
+          <button id="btnReport" class="ghost">生成总结</button>
+        </div>
+        <div class="hintline" id="mockHint">简历：未上传（去「资料」页上传）</div>
+        <div class="hintline">答完可按「继续追问」最多 3 层，AI 会顺着你的回答继续挖细节。</div>
+      </div>
+
+      <div class="mockBody" id="mockBody">
+        <div class="empty big">生成题目后开始模拟练习</div>
+      </div>
+
+      <div class="evalBox hidden" id="evalBox"></div>
+      <div class="reportBox hidden" id="reportBox"></div>
+    </section>
+
+    <!-- ================= 对练 ================= -->
+    <section class="tab" id="tab-duel">
+      <div class="panel">
+        <div class="modeSwitch" id="duelMode">
+          <button data-duelmode="candidate" class="active">我当候选人</button>
+          <button data-duelmode="interviewer">我当面试官</button>
+          <button data-duelmode="auto">双 Agent 自动</button>
+        </div>
+        <div class="hintline" id="duelModeHint">AI 面试官按简历/BG 提问，我作答，结束生成复盘。</div>
+        <div class="hintline">隔离：面试官只读简历/BG/JD，候选人只读简历+项目材料；双方只通过问答传递。</div>
+
+        <div class="row">
+          <label class="lbl" style="flex:1">面试场景
+            <select id="duelScenario"><option value="">自定义</option></select>
+          </label>
+          <button id="btnDuelScenarios" class="mini">刷新</button>
+        </div>
+
+        <label class="lbl">岗位 JD（仅面试官可见，可选）</label>
+        <textarea id="duelJd" rows="2" placeholder="粘贴 JD，面试官的问题会更贴岗位"></textarea>
+        <label class="lbl">补充背景（仅面试官可见，可选）</label>
+        <textarea id="duelBg" rows="2" placeholder="学历、工作年限、目标岗位等"></textarea>
+
+        <label class="lbl" id="duelQuestionsLabel">预设问题（可选，每行一个；面试官会挑选/改写/追问）</label>
+        <textarea id="duelQuestions" rows="3" placeholder="粘贴你想让面试官问的问题，每行一个；留空则由 AI 自行提问"></textarea>
+
+        <div class="row">
+          <span class="lbl">轮数</span>
+          <select id="duelRounds">
+            <option>6</option>
+            <option>8</option>
+            <option selected>10</option>
+            <option>12</option>
+            <option>15</option>
+          </select>
+          <span class="lbl">间隔</span>
+          <select id="duelDelay">
+            <option value="0">0s</option>
+            <option value="1" selected>1s</option>
+            <option value="2">2s</option>
+          </select>
+          <label class="check"><input type="checkbox" id="duelCoach" checked>结束复盘</label>
+        </div>
+        <div class="row">
+          <label class="check" id="strictLabel"><input type="checkbox" id="strictMock">严格模拟 · 只在复盘时讨论</label>
+          <label class="check hidden" id="autoDiscussLabel"><input type="checkbox" id="autoDiscuss">结束后双 AI 讨论两轮并整理假设</label>
+        </div>
+        <div id="batchControls" class="hidden"></div>
+
+        <div class="row">
+          <span class="lbl">面试官风格</span>
+          <select id="duelStrictness">
+            <option value="1">标准</option>
+            <option value="2" selected>严厉</option>
+            <option value="3">压力面</option>
+          </select>
+          <span class="hintline">越严厉，追问越抠证据和数据</span>
+        </div>
+
+        <div class="row" id="duelUploadMaterialsRow">
+          <div class="lbl" id="duelMaterialLabel" style="flex:1">供候选人参考的项目材料</div>
+          <button id="btnDuelUploadMaterial" class="mini">上传项目材料</button>
+          <input type="file" id="duelMaterialFile" accept=".pdf,.docx,.md,.markdown,.txt" multiple hidden>
+        </div>
+        <div class="kbPick" id="duelMaterials"></div>
+        <textarea id="duelExtra" rows="2" placeholder="本次对练补充材料（可选，只候选人可见）"></textarea>
+        <div class="hintline" id="duelDefaultHint"></div>
+
+        <details class="advanced" id="duelPaths">
+          <summary>用本地目录/文件（可选）</summary>
+          <label class="lbl">面试官侧目录/文件
+            <input id="duelInterviewerPaths" placeholder="D:\面试\简历; D:\jd.md">
+          </label>
+          <label class="lbl">候选人侧目录/文件
+            <input id="duelCandidatePaths" placeholder="D:\项目材料; D:\notes.md">
+          </label>
+          <div class="hintline">多个路径用 ; 分隔；目录会递归读取 PDF/DOCX/MD/TXT。</div>
+        </details>
+
+        <div class="row">
+          <button id="btnDuelStart" class="primary">开始对练</button>
+          <button id="btnDuelStop" class="ghost" disabled>停止</button>
+          <button id="btnDuelCoach" class="ghost">生成复盘</button>
+        </div>
+        <div class="row" id="duelResumeUploadRow">
+          <button id="btnDuelUploadResume" class="mini">上传简历</button>
+          <input type="file" id="duelResumeFile" accept=".pdf,.docx,.md,.markdown,.txt" hidden>
+          <span class="hintline" id="duelHint">简历：未上传</span>
+        </div>
+      </div>
+
+      <div class="duelStatus" id="duelStatus">尚未开始</div>
+      <div class="duelChat" id="duelChat">
+        <div class="empty big">开始后，面试官和候选人会在这里交替对话</div>
+      </div>
+      <div id="discussionLog" class="miniLog hidden"></div>
+      <div class="row hidden" id="discussionActions">
+        <button id="discussNow" class="ghost">提交并展开讨论</button>
+        <button id="discussLater" class="ghost">提交并记下稍后聊</button>
+        <button id="resumeDuel" class="ghost">返回面试</button>
+      </div>
+      <div class="duelInput hidden" id="duelInputRow">
+        <textarea id="duelInput" rows="2" placeholder="输入你的回答，Ctrl+Enter 发送"></textarea>
+        <button id="btnDuelSend" class="primary">发送</button>
+      </div>
+      <div class="reportBox hidden" id="duelReport"></div>
+    </section>
+
+    <!-- ================= 资料 ================= -->
+    <section class="tab" id="tab-kb">
+      <div class="formGroup libraryPanel">
+        <div class="groupTitle">共享知识库</div>
+        <div class="librarySelects">
+          <label>答题简历来源<select id="libraryResume"></select></label>
+          <label>项目检索范围<select id="libraryProject"></select></label>
+        </div>
+        <div class="row">
+          <button id="btnSaveLibrary" class="primary">保存来源</button>
+          <span class="hintline" id="libraryStatus">正在读取资料库…</span>
+        </div>
+        <div class="hintline" id="libraryUsage"></div>
+        <div class="librarySearch">
+          <input id="libraryQuery" type="text" placeholder="输入面试题，预览检索到的项目证据">
+          <button id="btnLibrarySearch" class="ghost">检索预览</button>
+        </div>
+        <div id="libraryResults" class="libraryResults"></div>
+        <div class="hintline">选择正式简历后，助手按题检索本地知识库。预览只在本机运行。</div>
+      </div>
+      <div class="row">
+        <button id="btnUpload" class="ghost">手动上传</button>
+        <label class="miniBtn" for="fileInput">选择文件</label>
+        <button id="btnClearKb" class="ghost">清空上传件</button>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.md,.markdown,.txt" multiple hidden>
+      </div>
+      <div class="hintline">上传兼容模式支持 PDF、DOCX、MD、TXT，每份不超过 20 MB。</div>
+      <div class="hintline">清空上传件不影响原文件、共享知识库和历史面试记录。</div>
+      <div class="kbList" id="kbList"></div>
+      <div class="previewBox hidden" id="previewBox"></div>
+    </section>
+
+    <!-- ================= 记录 ================= -->
+    <section class="tab" id="tab-logs">
+      <details id="ideasPanel" class="reviewPanel"><summary>项目改进 · 待验证假设</summary><div id="ideasBody"></div></details>
+      <details id="resumePanel" class="reviewPanel"><summary>定向简历 · 副本预览</summary><div id="resumeDraft"></div></details>
+      <details id="studyPanel">
+        <summary>今日复习 · 按项目浏览</summary>
+        <div id="studyBody"></div>
+      </details>
+      <div class="row">
+        <button id="btnRefreshSessions" class="ghost">刷新记录</button>
+        <button id="btnExportAll" class="primary">导出全部</button>
+        <span class="hintline">每场一个 md，另存到 data/exports</span>
+      </div>
+      <div class="hintline" id="exportResult"></div>
+      <div class="sessionList" id="sessionList"></div>
+      <div class="sessionDetail" id="sessionDetail"></div>
+    </section>
+
+    <!-- ================= 设置 ================= -->
+    <section class="tab" id="tab-settings">
+      <div class="formGroup">
+        <div class="groupTitle">模型接口（DeepSeek / OpenAI 兼容）</div>
+        <label>Base URL<input id="setBase" placeholder="https://api.deepseek.com/v1"></label>
+        <label>API Key<input id="setKey" type="password" placeholder="留空则不修改"></label>
+        <label>模型名<input id="setModel" placeholder="deepseek-chat，填你 flash 档的模型名"></label>
+        <label>接口超时（秒）<input id="setTimeout" type="number" min="10" max="300" step="10"></label>
+        <div class="row">
+          <button id="btnTest" class="ghost">测试连接</button>
+          <button id="btnSaveApi" class="primary">保存接口</button>
+        </div>
+      </div>
+
+      <div class="formGroup">
+        <div class="groupTitle">音频设备<button id="btnRefreshDevices" class="mini">刷新</button></div>
+        <label>面试官声音（系统回环）<select id="setLoop"></select></label>
+        <label>我的麦克风<select id="setMic"></select></label>
+        <div class="row"><button id="btnSaveAudio" class="primary">保存音频</button></div>
+      </div>
+
+      <div class="formGroup">
+        <div class="groupTitle">语音识别</div>
+        <label>模型
+          <select id="setAsrModel">
+            <option value="base">base（最快）</option>
+            <option value="small">small（推荐）</option>
+            <option value="medium">medium（更准更慢）</option>
+          </select>
+        </label>
+        <label>语言
+          <select id="setAsrLang">
+            <option value="zh">中文</option>
+            <option value="auto">自动检测</option>
+            <option value="en">英文</option>
+          </select>
+        </label>
+        <div class="row"><button id="btnSaveAsr" class="primary">保存识别</button></div>
+      </div>
+
+      <div class="formGroup">
+        <div class="groupTitle">作答行为</div>
+        <label class="check"><input type="checkbox" id="setAuto">自动识别问题并作答</label>
+        <label>停顿判停（秒）<input id="setDebounce" type="number" step="0.1" min="0.5" max="5"></label>
+        <label>答案字数上限<input id="setMaxChars" type="number" step="20" min="80" max="500"></label>
+        <div class="row"><button id="btnSaveBehavior" class="primary">保存行为</button></div>
+      </div>
+
+      <div class="formGroup">
+        <div class="groupTitle">快捷键</div>
+        <div class="hintline" id="hotkeyInfo"></div>
+      </div>
+
+      <div class="footNote">
+        录音只保存在本机；只有文字会发送到你配置的模型接口。本工具定位为面试练习与个人复盘，请勿用于违反面试规则或公司规定的场景。
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<div id="modal" class="modal hidden">
+  <div class="modalCard">
+    <div class="modalHead"><b id="modalTitle">预览</b><button id="modalClose">&#215;</button></div>
+    <pre id="modalBody"></pre>
+  </div>
+</div>
+
+<script src="/static/memory.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
